@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PDF to HTML Converter</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    animation: {
+                        'pulse-slow': 'pulse 3s cubic-bezier(0.4, 0, 0.6, 1) infinite',
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        .drop-zone {
+            transition: all 0.3s ease;
+        }
+        .drop-zone.drag-over {
+            background-color: #ebf8ff;
+            border-color: #3b82f6;
+        }
+        .progress-bar {
+            transition: width 0.3s ease;
+        }
+        iframe {
+            background: white;
+        }
+        @media (max-width: 768px) {
+            .container {
+                flex-direction: column;
+            }
+        }
+        .dark .download-btn {
+            background: #4f46e5;
+        }
+        .dark .download-btn:hover {
+            background: #4338ca;
+        }
+    </style>
+</head>
+<body class="bg-gray-50 dark:bg-gray-900 text-gray-900 dark:text-gray-100 min-h-screen transition-colors duration-200">
+    <div class="container mx-auto px-4 py-8">
+        <header class="flex flex-col sm:flex-row items-center justify-between mb-8 p-4 bg-white dark:bg-gray-800 rounded-lg shadow">
+            <div class="flex items-center mb-4 sm:mb-0">
+                <h1 class="text-2xl font-bold text-blue-600 dark:text-blue-400">PDF to HTML Converter</h1>
+                <span class="ml-2 text-2xl">🪄</span>
+            </div>
+            <div class="flex items-center space-x-4">
+                <div class="flex items-center">
+                    <span class="mr-2">🌞</span>
+                    <label class="relative inline-flex items-center cursor-pointer">
+                        <input type="checkbox" id="theme-toggle" class="sr-only peer">
+                        <div class="w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-blue-300 dark:peer-focus:ring-blue-800 rounded-full peer dark:bg-gray-700 peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all dark:border-gray-600 peer-checked:bg-blue-600"></div>
+                    </label>
+                    <span class="ml-2">🌙</span>
+                </div>
+                <div class="flex items-center">
+                    <span class="mr-2 text-sm">Local-only</span>
+                    <label class="relative inline-flex items-center cursor-pointer">
+                        <input type="checkbox" id="local-only" class="sr-only peer">
+                        <div class="w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-blue-300 dark:peer-focus:ring-blue-800 rounded-full peer dark:bg-gray-700 peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all dark:border-gray-600 peer-checked:bg-blue-600"></div>
+                    </label>
+                </div>
+            </div>
+        </header>
+
+        <div class="bg-white dark:bg-gray-800 rounded-lg shadow-lg p-6 mb-8">
+            <p class="text-center text-lg mb-2">Turn PDFs into clean, editable HTML — right in your browser. 🪄</p>
+            <p class="text-center text-sm text-gray-600 dark:text-gray-400 mb-6">Privacy-first: your files never leave your device. 🔐</p>
+
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                <!-- Left Column - Upload and Options -->
+                <div class="space-y-6">
+                    <div class="drop-zone border-2 border-dashed border-gray-300 dark:border-gray-600 rounded-lg p-8 text-center cursor-pointer transition-colors duration-200 hover:border-blue-400"
+                         id="drop-zone">
+                        <input type="file" id="file-input" accept="application/pdf" class="hidden">
+                        <div class="flex flex-col items-center justify-center space-y-4">
+                            <svg class="w-16 h-16 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"></path>
+                            </svg>
+                            <div>
+                                <p class="font-medium text-gray-700 dark:text-gray-300">Drag and drop your PDF here</p>
+                                <p class="text-sm text-gray-500 dark:text-gray-400 mt-1">or</p>
+                                <button id="browse-btn" class="mt-2 px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 transition-colors duration-200">Browse files</button>
+                            </div>
+                            <p class="text-xs text-gray-500 dark:text-gray-400">PDF files only, max 50MB</p>
+                        </div>
+                    </div>
+
+                    <div class="bg-gray-50 dark:bg-gray-700 p-4 rounded-lg">
+                        <h2 class="font-medium text-lg mb-3">Conversion Options</h2>
+                        
+                        <div class="mb-4">
+                            <label class="block text-sm font-medium mb-1">Conversion Mode</label>
+                            <select id="conversion-mode" class="w-full p-2 border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-600 focus:ring-blue-500 focus:border-blue-500">
+                                <option value="styled">Styled (keep formatting)</option>
+                                <option value="text">Text Only</option>
+                                <option value="images">Images Only</option>
+                            </select>
+                        </div>
+                        
+                        <div class="mb-4">
+                            <label class="block text-sm font-medium mb-1">Page Range (e.g., 1-3,5)</label>
+                            <input type="text" id="page-range" placeholder="All pages" class="w-full p-2 border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-600 focus:ring-blue-500 focus:border-blue-500">
+                        </div>
+                        
+                        <button id="convert-btn" class="w-full py-3 bg-blue-600 text-white rounded-md hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 transition-colors duration-200 font-medium flex items-center justify-center">
+                            Convert to HTML
+                        </button>
+                    </div>
+
+                    <div class="bg-blue-50 dark:bg-blue-900/20 p-4 rounded-lg border border-blue-100 dark:border-blue-800">
+                        <h3 class="font-medium text-blue-800 dark:text-blue-200 mb-2">Info</h3>
+                        <p class="text-sm text-blue-700 dark:text-blue-300">
+                            For complex PDFs with tables and vector graphics, switch to Server Mode for advanced layout conversion.
+                        </p>
+                    </div>
+                </div>
+
+                <!-- Right Column - Preview and Output -->
+                <div class="space-y-6">
+                    <div class="bg-gray-50 dark:bg-gray-700 p-4 rounded-lg h-96">
+                        <h2 class="font-medium text-lg mb-3">Preview</h2>
+                        <div id="preview-container" class="h-full border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-800 overflow-hidden relative">
+                            <div id="empty-preview" class="flex flex-col items-center justify-center h-full text-gray-500 dark:text-gray-400">
+                                <svg class="w-16 h-16 mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+                                </svg>
+                                <p>Converted HTML will appear here</p>
+                            </div>
+                            <iframe id="preview-frame" class="hidden w-full h-full"></iframe>
+                        </div>
+                    </div>
+
+                    <div class="bg-gray-50 dark:bg-gray-700 p-4 rounded-lg">
+                        <h2 class="font-medium text-lg mb-3">Output</h2>
+                        <div class="flex items-center space-x-4">
+                            <button id="download-btn" class="download-btn px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 transition-colors duration-200 font-medium flex items-center opacity-0 pointer-events-none">
+                                <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path>
+                                </svg>
+                                Download HTML
+                            </button>
+                            <div class="flex-1">
+                                <div class="w-full bg-gray-200 dark:bg-gray-600 rounded-full h-2.5">
+                                    <div id="progress-bar" class="progress-bar bg-blue-600 h-2.5 rounded-full" style="width: 0%"></div>
+                                </div>
+                                <p id="progress-text" class="text-xs text-gray-600 dark:text-gray-400 mt-1 text-center">0%</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <footer class="text-center text-sm text-gray-500 dark:text-gray-400 mt-12">
+            <p>PDF to HTML Converter • All rights reserved • <span id="current-year"></span></p>
+        </footer>
+    </div>
+
+    <script>
+        // Set current year for footer
+        document.getElementById('current-year').textContent = new Date().getFullYear();
+
+        // Theme toggle functionality
+        const themeToggle = document.getElementById('theme-toggle');
+        const prefersDarkScheme = window.matchMedia('(prefers-color-scheme: dark)');
+        const currentTheme = localStorage.getItem('theme');
+
+        if (currentTheme === 'dark' || (!currentTheme && prefersDarkScheme.matches)) {
+            document.documentElement.classList.add('dark');
+            themeToggle.checked = true;
+        }
+
+        themeToggle.addEventListener('change', function() {
+            if (this.checked) {
+                document.documentElement.classList.add('dark');
+                localStorage.setItem('theme', 'dark');
+            } else {
+                document.documentElement.classList.remove('dark');
+                localStorage.setItem('theme', 'light');
+            }
+        });
+
+        // File upload functionality
+        const dropZone = document.getElementById('drop-zone');
+        const fileInput = document.getElementById('file-input');
+        const browseBtn = document.getElementById('browse-btn');
+        const convertBtn = document.getElementById('convert-btn');
+        const downloadBtn = document.getElementById('download-btn');
+        const progressBar = document.getElementById('progress-bar');
+        const progressText = document.getElementById('progress-text');
+        const previewFrame = document.getElementById('preview-frame');
+        const emptyPreview = document.getElementById('empty-preview');
+
+        browseBtn.addEventListener('click', () => fileInput.click());
+        
+        fileInput.addEventListener('change', handleFileSelection);
+        
+        dropZone.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            dropZone.classList.add('drag-over');
+        });
+        
+        dropZone.addEventListener('dragleave', () => {
+            dropZone.classList.remove('drag-over');
+        });
+        
+        dropZone.addEventListener('drop', (e) => {
+            e.preventDefault();
+            dropZone.classList.remove('drag-over');
+            
+            if (e.dataTransfer.files.length) {
+                fileInput.files = e.dataTransfer.files;
+                handleFileSelection();
+            }
+        });
+
+        function handleFileSelection() {
+            if (fileInput.files.length) {
+                const file = fileInput.files[0];
+                if (file.type === 'application/pdf') {
+                    // Update UI to show file is ready
+                    dropZone.innerHTML = `
+                        <div class="flex flex-col items-center justify-center space-y-2">
+                            <svg class="w-12 h-12 text-green-500" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                            </svg>
+                            <p class="font-medium">${file.name}</p>
+                            <p class="text-sm text-gray-500">${(file.size / 1024 / 1024).toFixed(2)} MB</p>
+                            <button id="change-file" class="text-blue-600 hover:text-blue-800 text-sm">Change file</button>
+                        </div>
+                    `;
+                    
+                    document.getElementById('change-file').addEventListener('click', () => {
+                        fileInput.value = '';
+                        dropZone.innerHTML = `
+                            <div class="flex flex-col items-center justify-center space-y-4">
+                                <svg class="w-16 h-16 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"></path>
+                                </svg>
+                                <div>
+                                    <p class="font-medium text-gray-700 dark:text-gray-300">Drag and drop your PDF here</p>
+                                    <p class="text-sm text-gray-500 dark:text-gray-400 mt-1">or</p>
+                                    <button id="browse-btn" class="mt-2 px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 transition-colors duration-200">Browse files</button>
+                                </div>
+                                <p class="text-xs text-gray-500 dark:text-gray-400">PDF files only, max 50MB</p>
+                            </div>
+                        `;
+                        document.getElementById('browse-btn').addEventListener('click', () => fileInput.click());
+                    });
+                } else {
+                    alert('Please select a PDF file');
+                    fileInput.value = '';
+                }
+            }
+        }
+
+        // Convert button functionality
+        convertBtn.addEventListener('click', () => {
+            if (!fileInput.files.length) {
+                alert('Please select a PDF file first');
+                return;
+            }
+
+            // Simulate conversion process
+            convertBtn.disabled = true;
+            convertBtn.innerHTML = '<div class="animate-pulse-slow">Converting...</div>';
+            
+            let progress = 0;
+            const interval = setInterval(() => {
+                progress += 5;
+                progressBar.style.width = `${progress}%`;
+                progressText.textContent = `${progress}%`;
+                
+                if (progress >= 100) {
+                    clearInterval(interval);
+                    
+                    // Show success and enable download
+                    setTimeout(() => {
+                        progressText.textContent = 'Conversion complete!';
+                        convertBtn.disabled = false;
+                        convertBtn.textContent = 'Convert to HTML';
+                        downloadBtn.classList.remove('opacity-0', 'pointer-events-none');
+                        
+                        // Show preview (simulated)
+                        emptyPreview.classList.add('hidden');
+                        previewFrame.classList.remove('hidden');
+                        previewFrame.srcdoc = `
+                            <!DOCTYPE html>
+                            <html>
+                            <head>
+                                <style>
+                                    body { 
+                                        font-family: sans-serif; 
+                                        padding: 20px; 
+                                        line-height: 1.6;
+                                    }
+                                    .page { 
+                                        margin-bottom: 30px; 
+                                        padding: 20px; 
+                                        border: 1px solid #eee; 
+                                        border-radius: 5px;
+                                    }
+                                    h1 { color: #333; }
+                                    img { max-width: 100%; }
+                                </style>
+                            </head>
+                            <body>
+                                <div class="page">
+                                    <h1>Sample PDF Conversion</h1>
+                                    <p>This is a simulated preview of how your converted PDF would look.</p>
+                                    <p>In a real application, this would show the actual converted content from your PDF file.</p>
+                                </div>
+                                <div class="page">
+                                    <h2>Second Page</h2>
+                                    <p>PDF to HTML conversion preserves the structure and content of your document.</p>
+                                    <ul>
+                                        <li>Text content</li>
+                                        <li>Images</li>
+                                        <li>Layout structure</li>
+                                    </ul>
+                                </div>
+                            </body>
+                            </html>
+                        `;
+                    }, 500);
+                }
+            }, 100);
+        });
+
+        // Download button functionality
+        downloadBtn.addEventListener('click', () => {
+            // Create a download link
+            const a = document.createElement('a');
+            const blob = new Blob([`
+                <!DOCTYPE html>
+                <html>
+                <head>
+                    <title>Converted PDF</title>
+                    <style>
+                        body { 
+                            font-family: sans-serif; 
+                            padding: 20px; 
+                            line-height: 1.6;
+                        }
+                        .page { 
+                            margin-bottom: 30px; 
+                            padding: 20px; 
+                            border: 1px solid #eee; 
+                            border-radius: 5px;
+                        }
+                        h1 { color: #333; }
+                        img { max-width: 100%; }
+                    </style>
+                </head>
+                <body>
+                    <div class="page">
+                        <h1>Sample PDF Conversion</h1>
+                        <p>This is a simulated download of how your converted PDF would look.</p>
+                        <p>In a real application, this would contain the actual converted content from your PDF file.</p>
+                    </div>
+                    <div class="page">
+                        <h2>Second Page</h2>
+                        <p>PDF to HTML conversion preserves the structure and content of your document.</p>
+                        <ul>
+                            <li>Text content</li>
+                            <li>Images</li>
+                            <li>Layout structure</li>
+                        </ul>
+                    </div>
+                </body>
+                </html>
+            `], { type: 'text/html' });
+            
+            a.href = URL.createObjectURL(blob);
+            a.download = 'converted-document.html';
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+        });
+
+        // Accessibility - keyboard support for drop zone
+        dropZone.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+                fileInput.click();
+            }
+        });
+
+        // Set focus styles for keyboard navigation
+        document.addEventListener('keyup', (e) => {
+            if (e.key === 'Tab') {
+                document.documentElement.classList.add('keyboard-nav');
+            }
+        });
+
+        document.addEventListener('mousedown', () => {
+            document.documentElement.classList.remove('keyboard-nav');
+        });
+    </script>
+</body>
+</html>
